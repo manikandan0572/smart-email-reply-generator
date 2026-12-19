@@ -1,6 +1,12 @@
 # Smart-Email-Reply-Generator
 An AI powered email reply generator.
 
+## Live Demo
+
+🌐 [Try Smart Email Reply Generator](https://smart-email-reply-generato.vercel.app)
+
+💻 [GitHub Repository](https://github.com/manikandan0572/smart-email-reply-generator)
+
 # Overview
 
 This project is an AI-powered email assistant that helps users write faster, more relevant email replies. The system's core is a Spring Boot backend that uses the Spring AI framework to integrate with Google's Gemini API, allowing it to understand the context of an email and generate a fitting response.
