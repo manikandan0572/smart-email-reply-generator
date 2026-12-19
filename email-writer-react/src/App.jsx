@@ -31,7 +31,7 @@ function App() {
     setGeneratedReply('')
     try {
       const response = await axios.post(
-        'http://localhost:8082/api/email/generate',
+        'https://smart-email-reply-backend.onrender.com/api/email/generate',
         {
           emailContent,
           tone,
