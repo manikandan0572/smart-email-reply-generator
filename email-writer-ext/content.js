@@ -1,97 +1,126 @@
+
 console.log("Email Writer Extension - Content Script Loaded");
 
+const API_URL =
+    'https://smart-email-reply-backend.onrender.com/api/email/generate';
+
 function createAIButton() {
-   const button = document.createElement('div');
-   button.className = 'T-I J-J5-Ji aoO v7 T-I-atl L3';
-   button.style.marginRight = '8px';
-   button.innerHTML = 'AI Reply';
-   button.setAttribute('role','button');
-   button.setAttribute('data-tooltip','Generate AI Reply');
-   return button;
+    const button = document.createElement('div');
+    button.className = 'T-I J-J5-Ji aoO v7 T-I-atl L3 ai-reply-button';
+    button.style.marginRight = '8px';
+    button.innerHTML = 'AI Reply';
+    button.setAttribute('role', 'button');
+    button.setAttribute('data-tooltip', 'Generate AI Reply');
+    button.setAttribute('tabindex', '0');
+    return button;
 }
 
 function getEmailContent() {
     const selectors = [
-        '.h7',
         '.a3s.aiL',
+        '.h7',
         '.gmail_quote',
         '[role="presentation"]'
     ];
+
     for (const selector of selectors) {
         const content = document.querySelector(selector);
-        if (content) {
+
+        if (content && content.innerText.trim()) {
             return content.innerText.trim();
         }
-        return '';
     }
-}
 
+    return '';
+}
 
 function findComposeToolbar() {
     const selectors = [
         '.btC',
         '.aDh',
-        '[role="toolbar"]',
         '.gU.Up'
     ];
+
     for (const selector of selectors) {
         const toolbar = document.querySelector(selector);
+
         if (toolbar) {
             return toolbar;
         }
-        return null;
     }
+
+    return null;
 }
 
 function injectButton() {
-    const existingButton = document.querySelector('.ai-reply-button');
-    if (existingButton) existingButton.remove();
+    if (document.querySelector('.ai-reply-button')) {
+        return;
+    }
 
     const toolbar = findComposeToolbar();
+
     if (!toolbar) {
         console.log("Toolbar not found");
         return;
     }
 
     console.log("Toolbar found, creating AI button");
+
     const button = createAIButton();
-    button.classList.add('ai-reply-button');
 
     button.addEventListener('click', async () => {
         try {
             button.innerHTML = 'Generating...';
-            button.disabled = true;
+            button.style.pointerEvents = 'none';
 
             const emailContent = getEmailContent();
-            const response = await fetch('http://localhost:8082/api/email/generate', {
+
+            if (!emailContent) {
+                throw new Error('No email content found');
+            }
+
+            const response = await fetch(API_URL, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
                     emailContent: emailContent,
-                    tone: "professional"
+                    tone: 'professional'
                 })
             });
 
             if (!response.ok) {
-                throw new Error('API Request Failed');
+                throw new Error(`API Request Failed: ${response.status}`);
             }
 
             const generatedReply = await response.text();
-            const composeBox = document.querySelector('[role="textbox"][g_editable="true"]');
+
+            const composeBox = document.querySelector(
+                '[role="textbox"][g_editable="true"]'
+            );
 
             if (composeBox) {
                 composeBox.focus();
                 composeBox.innerText = generatedReply;
+
+                composeBox.dispatchEvent(
+                    new InputEvent('input', {
+                        bubbles: true,
+                        inputType: 'insertText',
+                        data: generatedReply
+                    })
+                );
             } else {
-                console.error('Compose box was not found');
+                throw new Error('Compose box was not found');
             }
+
         } catch (error) {
-            alert('Failed to generate reply');
+            console.error('AI Reply Error:', error);
+            alert(`Failed to generate reply: ${error.message}`);
         } finally {
             button.innerHTML = 'AI Reply';
-            button.disabled =  false;
+            button.style.pointerEvents = 'auto';
         }
     });
 
@@ -99,11 +128,15 @@ function injectButton() {
 }
 
 const observer = new MutationObserver((mutations) => {
-    for(const mutation of mutations) {
+    for (const mutation of mutations) {
         const addedNodes = Array.from(mutation.addedNodes);
+
         const hasComposeElements = addedNodes.some(node =>
-            node.nodeType === Node.ELEMENT_NODE && 
-            (node.matches('.aDh, .btC, [role="dialog"]') || node.querySelector('.aDh, .btC, [role="dialog"]'))
+            node.nodeType === Node.ELEMENT_NODE &&
+            (
+                node.matches('.aDh, .btC, [role="dialog"]') ||
+                node.querySelector('.aDh, .btC, [role="dialog"]')
+            )
         );
 
         if (hasComposeElements) {
@@ -112,7 +145,6 @@ const observer = new MutationObserver((mutations) => {
         }
     }
 });
-
 
 observer.observe(document.body, {
     childList: true,

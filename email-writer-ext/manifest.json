@@ -1,26 +1,28 @@
+
 {
   "name": "Email Writer Assistant",
   "description": "AI Powered email reply generator",
   "version": "1.0",
   "manifest_version": 3,
-  "permissions":["activeTab","storage"],
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
   "host_permissions": [
-    "https://localhost:8082/*",
-    "*://mail.google.com/*",
-    "https://email-extension-springboot.onrender.com/",
-    "https://email-extension-springboot-production.up.railway.app/"
+    "https://smart-email-reply-backend.onrender.com/*",
+    "*://mail.google.com/*"
   ],
   "content_scripts": [
     {
       "js": ["content.js"],
       "matches": ["*://mail.google.com/*"],
-      "css":["content.css"],
-      "run_at":"document_end"
+      "css": ["content.css"],
+      "run_at": "document_end"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": [ "icons/*" ],
+      "resources": ["icons/*"],
       "matches": ["*://mail.google.com/*"]
     }
   ],
